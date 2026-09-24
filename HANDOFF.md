@@ -1,17 +1,29 @@
 # 🔄 交接檔案 (Handoff Status)
-> **最後更新時間**：2026-09-10 22:00 (每次結束 session 前請 AI 更新此時間與內容)
+> **最後更新時間**：2026-09-24 23:10 (每次結束 session 前請 AI 更新此時間與內容)
 
 ## 📌 1. 當前開發進度 (Current Status)
-- **目前專注的任務**：修復 `test_download_api.bat` 無法正常執行與看似卡住的問題：修正工作目錄切換、即時無緩衝輸出 (`-u`、`line_buffering`、`flush=True`)、音檔已存在時自動接續 ASR 轉譯而不是直接退出，以及視窗結尾 `pause`。
-- **系統狀態**：全部指令與 ASR API / Whisper 管線均運作正常，測試腳本已具備即時進度輸出與完整的錯誤反饋。
+- **目前專注的任務**：完成 Linux 版本的每日任務執行腳本 `scripts/ast.sh` 開發、路徑軟連結支援、依賴補齊與端到端執行測試，並全面同步專案所有文件（`README.md`、`PROJECT_CONTEXT.md`、`doc/troubleshooting.md`、`HANDOFF.md`）。
+- **系統狀態**：跨平台（Windows 與 Linux）執行環境齊全，經端到端實測已成功將目標影片及完整 ASR 逐字稿自動輸出至 `/home/edgar/Documents/daily_tasks`。
 
 ## ✅ 2. 上次 Session 完成的事項 (Completed in Last Session)
-- **修復 `test_download_api.bat` 與 `run_pipeline_api.py` 執行問題**：
-  - **工作目錄切換與防閃退**：在 `my_priv_script/test_download_api.bat` (及 `test_download.bat`) 開頭加入 `cd /d "%~dp0\.."` 確保執行時位於專案根目錄，解決音檔被下載到子目錄與找不到根目錄 `cookies.txt` 的問題；結尾加入 `pause` 避免雙擊時視窗瞬間關閉。
-  - **即時無緩衝輸出**：批次檔執行 Python 加入 `-u` 參數，並在 `scripts/transcribe_api.py` 配置 `line_buffering=True` 以及為所有 `print` 加入 `flush=True`，解決 ASR 轉譯期間終端機看似當機、毫無輸出的問題。
-  - **音檔存在時自動接續 ASR**：優化 `run_pipeline_api.py` 的重複檔案檢查邏輯。若音訊/影片檔已存在，會檢查逐字稿 (`.txt`) 是否存在：若兩者皆存在才略過；若只有音檔存在則自動跳過下載、直接以現存檔案進行 ASR 轉譯。
-  - **轉譯逾時保護**：在 `scripts/transcribe_api.py` 為 Google Speech Recognition API 加上 30 秒 `operation_timeout`，避免 HTTP 連線異常時無限制懸掛。
-  - **更新說明文件**：更新 [doc/troubleshooting.md](file:///d:/project_git/yt-channel-url-extractor/doc/troubleshooting.md) 補充 ASR 管線與批次檔常見問題與對策。
+- **實作與優化 Linux 版本的每日任務執行腳本 (`scripts/ast.sh`)**：
+  - 對齊 `scripts/ast.bat` 行為，在 Linux 環境中導出 `OUTPUT_DIR="/home/edgar/Documents/daily_tasks"`，自動建立目錄並切換進去執行。
+  - 導入 `readlink -f` 支援軟連結（Symlink）解析，讓腳本在任何目錄或透過快捷連結皆能正確識別專案根目錄。
+  - 自動偵測並啟用虛擬環境（`venv` 或 `.venv`）。
+  - 支援呼叫私有腳本 `my_priv_script/test_download_api.sh`，若私有腳本不存在時亦提供自動 fallback 直接執行 `run_pipeline_api.py`。
+  - 同步建立 `my_priv_script/test_download_api.sh` 與 `my_priv_script/test_download.sh` 供私有客製使用。
+- **補齊 Linux 運行環境與端到端實測**：
+  - 建立 Linux 專案虛擬環境並安裝 `yt-dlp`、`requests`、`pydub`、`SpeechRecognition`。
+  - 解決 Linux 系統缺少 `ffmpeg` 導致音訊切片失敗的問題，成功安裝系統工具 `ffmpeg`。
+  - 實際執行 `scripts/ast.sh`，成功下載 2026.09.24 當日最新《理財達人秀》完整版影片（.mp4）並藉由 Google Speech Recognition API 生成完整逐字稿（.txt）儲存於 `/home/edgar/Documents/daily_tasks`。
+- **補齊 Linux 測試腳本與測試案例**：
+  - 於 `scripts/test/test_output_dir.py` 新增 Linux 輸出目錄之路徑測試。
+  - 新增 `scripts/test/test_output_dir.sh` 與 `scripts/test/test_ast.sh`，確保腳本在 Linux 下語法正確且環境變數設定符合預期。
+- **全面同步更新技術文件**：
+  - `doc/troubleshooting.md`：補充 Linux 下 `OUTPUT_DIR` 設定說明、`ffmpeg` 缺漏解決方式，並修復跨平台相對路徑連結。
+  - `README.md`：補充 Linux 虛擬環境啟動指令、`ffmpeg` 依賴說明、`scripts/ast.sh` 與 `scripts/ast.bat` 的使用方式，並修正文件連結。
+  - `PROJECT_CONTEXT.md`：更新支援運行環境為 Windows / Linux，並在核心目錄結構補充 `scripts/ast.sh`。
+  - `HANDOFF.md`：更新至最新狀態。
 
 - **實作 API 版本的一鍵執行流水線 (`run_pipeline_api.py`)**：
   - 新增 `run_pipeline_api.py`，串接 `main.py` 檢查最新影片下載，並呼叫 `scripts/transcribe_api.py`（Google Speech Recognition API）來處理轉譯，不依賴本機 GPU 及 Whisper 模型。

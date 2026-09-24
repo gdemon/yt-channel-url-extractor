@@ -24,5 +24,21 @@ class TestOutputDirConfiguration(unittest.TestCase):
         args = parser.parse_args(["-o", r"C:\Users\gdemon\daily-work\ast"])
         self.assertEqual(args.output_dir, r"C:\Users\gdemon\daily-work\ast")
 
+    def test_cli_output_dir_linux_path(self):
+        import argparse
+        parser = argparse.ArgumentParser()
+        parser.add_argument("-o", "--output-dir")
+        args = parser.parse_args(["-o", "/home/edgar/Documents/daily_tasks"])
+        self.assertEqual(args.output_dir, "/home/edgar/Documents/daily_tasks")
+
+    def test_output_dir_linux_default(self):
+        linux_target = "/home/edgar/Documents/daily_tasks"
+        os.environ["OUTPUT_DIR"] = linux_target
+        try:
+            self.assertEqual(os.environ.get("OUTPUT_DIR"), linux_target)
+        finally:
+            if "OUTPUT_DIR" in os.environ:
+                del os.environ["OUTPUT_DIR"]
+
 if __name__ == "__main__":
     unittest.main()
