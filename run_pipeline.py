@@ -29,7 +29,6 @@ def run_pipeline(url, output_dir=None, cookies=None, cookies_from_browser=None):
         'outtmpl': outtmpl_pattern,
         'quiet': False,
         'no_warnings': True,
-        'extractor_args': {'youtube': {'player_client': ['android', 'web']}},
     }
     
     if cookies:

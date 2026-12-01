@@ -21,7 +21,10 @@ def run_pipeline_url(video_url, output_dir=None, cookies=None, cookies_from_brow
         'outtmpl': outtmpl_pattern,
         'quiet': False,
         'no_warnings': True,
-        'extractor_args': {'youtube': {'player_client': ['android', 'web']}},
+        'noplaylist': True,
+        'retries': 10,
+        'fragment_retries': 10,
+        'http_headers': {'Referer': 'https://www.bilibili.com', 'Range': 'bytes=0-'},
     }
     
     if cookies:

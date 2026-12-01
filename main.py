@@ -9,7 +9,7 @@ class YTDLPQuietLogger:
     def warning(self, msg):
         pass
     def error(self, msg):
-        if "Private video" in msg:
+        if "Private video" in msg or "Video unavailable" in msg:
             pass
         else:
             print(msg, file=sys.stderr)
@@ -136,7 +136,6 @@ if __name__ == "__main__":
                 'outtmpl': outtmpl_pattern,
                 'quiet': False,
                 'no_warnings': True,
-                'extractor_args': {'youtube': {'player_client': ['android', 'web']}},
             }
             if args.cookies:
                 ydl_opts_download['cookiefile'] = args.cookies

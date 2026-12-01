@@ -31,9 +31,9 @@ YouTube 經常升級影音串流簽名（Cipher / Player JS / SABR Token 驗證�
 - 系統會優先嘗試下載最高音質的 Opus 格式 (`251`)。
 - 若 `251` 受到 YouTube 403 限制或無法取得，系統會自動退避 (Fallback) 至其他可用之最佳音訊格式 (`bestaudio`/`best`)，確保管線不中斷。
 
-#### 3. 跨 Client 自動降級與獨立 Context (Player Client & Isolated Context)
-專案的核心腳本 (`run_pipeline_api.py`, `run_pipeline.py`, `run_pipeline_url.py`, `main.py`) 已加入多層防禦：
-- **Extractor Client 降級**：配置 `'extractor_args': {'youtube': {'player_client': ['android', 'web']}}`，當 Web 端的串流 URL 遭到 YouTube SABR / PoToken 限制回傳 403 時，會自動 switch 至 Android Player API 取得合法的媒體串流 URL。
+#### 3. 預設 Player Client 與獨立 Context (Default Player Client & Isolated Context)
+專案的核心腳本 (`run_pipeline_api.py`, `run_pipeline.py`, `run_pipeline_url.py`, `main.py`) 已採用多層防禦：
+- **交由 `yt-dlp` 自動選擇 Player Client**：不再強制指定 `'player_client': ['android', 'web']`（因 YouTube 針對 Android client 啟用 SABR-only 串流實驗時會導致該 client 僅回傳 storyboard 圖片而報錯 `Requested format is not available`），改由新版 `yt-dlp` 自動協調可用的 client（如 `visionos` 等）取得合法的媒體串流 URL。
 - **Context 隔離**：將檔名預檢 (`download=False`) 與實際下載 (`download=True`) 拆為獨立的 `yt_dlp.YoutubeDL` 上下文，防止過期的串流 URL Token 重複使用導致的 403 錯誤。
 
 #### 4. 搭配 Cookie 驗證
@@ -64,4 +64,14 @@ YouTube 經常升級影音串流簽名（Cipher / Player JS / SABR Token 驗證�
 - **解決方式**：
   - 各管線腳本（`run_pipeline_api.py`、`run_pipeline.py`、`run_pipeline_url.py`、`main.py`）均已支援 `-o / --output-dir` 參數，並會自動優先讀取環境變數 `OUTPUT_DIR`。
   - 在外層批次檔中加入 `set "OUTPUT_DIR=C:\目標目錄"`，即可讓下載音檔及 `.txt` 逐字稿自動統一儲存至該指定目錄。
+
+### 5. 批次檔使用 `cmd /k` 或絕對路徑呼叫導致卡死或失敗
+- **原因**：批次檔內部若使用 `cmd /k <路徑>` 呼叫子批次檔，會開啟一個子終端機且永遠不會自動退出，造成自動化執行或排程卡死；同時寫死絕對路徑與呼叫已 Git 忽略的私有路徑會導致其他機器執行時回報路徑不存在。
+- **解決方式**：
+  - 批次檔呼叫請使用 `call`，並使用相對路徑 `%~dp0` 定位專案目錄與虛擬環境。
+  - 統一於開頭加入 `chcp 65001 > nul` 確保 UTF-8 輸出，避免繁體中文檔名或輸出亂碼。
+
+### 6. 清單包含已下架/私人影片跳出 `ERROR` 偽報錯
+- **原因**：播放清單中若包含已下架或轉為私人的影片，`yt-dlp` 於探測階段預設會將錯誤訊息輸出至 `sys.stderr`。
+- **解決方式**：`main.py` 的 `YTDLPQuietLogger` 已擴充為同時過濾 `Private video` 與 `Video unavailable`，保持終端機輸出乾淨，避免誤判為腳本中斷。
 

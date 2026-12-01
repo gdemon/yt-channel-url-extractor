@@ -1,11 +1,19 @@
 # 🔄 交接檔案 (Handoff Status)
-> **最後更新時間**：2026-09-10 22:00 (每次結束 session 前請 AI 更新此時間與內容)
+> **最後更新時間**：2026-12-01 21:13 (每次結束 session 前請 AI 更新此時間與內容)
 
 ## 📌 1. 當前開發進度 (Current Status)
-- **目前專注的任務**：修復 `test_download_api.bat` 無法正常執行與看似卡住的問題：修正工作目錄切換、即時無緩衝輸出 (`-u`、`line_buffering`、`flush=True`)、音檔已存在時自動接續 ASR 轉譯而不是直接退出，以及視窗結尾 `pause`。
-- **系統狀態**：全部指令與 ASR API / Whisper 管線均運作正常，測試腳本已具備即時進度輸出與完整的錯誤反饋。
+- **目前專注的任務**：修復 YouTube 啟用 SABR-only 串流實驗後，因腳本強制指定 `player_client: ['android', 'web']` 導致 `Requested format is not available` 下載失敗的問題。
+- **系統狀態**：全部主要指令、ASR API 與本地 GPU 轉譯管線均運作正常；已移除各管線腳本中過時的 `player_client` 限制，交由 `yt-dlp` 自動選用可用 client（如 `visionos`）取得 `251` 音訊格式。
 
 ## ✅ 2. 上次 Session 完成的事項 (Completed in Last Session)
+- **修復 `Requested format is not available` 下載錯誤**：
+  - **移除硬編碼的 `player_client` 限制**：從 `run_pipeline_api.py`、`run_pipeline.py`、`run_pipeline_url.py` 與 `main.py` 移除 `'extractor_args': {'youtube': {'player_client': ['android', 'web']}}`，避免因 YouTube 對 Android client 啟用 SABR-only 串流實驗而僅回傳 storyboard 圖片。
+  - **更新故障排除指南**：更新 `doc/troubleshooting.md` 中關於 Player Client 的說明。
+- **修復 `scripts/ast.bat` 與外部呼叫執行失敗問題**：
+  - **解除 `cmd /k` 永久掛起問題**：移除 `ast.bat` 中的 `cmd /k` 與絕對路徑相依，改以專案相對路徑切換至專案根目錄並直接呼叫管線腳本，解決自動化與終端機執行卡死問題。
+  - **過濾失效影片偽報錯**：在 `main.py` 的 `YTDLPQuietLogger` 中加入 `"Video unavailable"` 過濾條件，避免播放清單含有下架影片時輸出醒目的 `ERROR` 偽錯誤訊息。
+  - **同步使用者工作目錄批次檔**：同步更新 `C:\Users\gdemon\ast.bat` 與 `my_priv_script\test_download_api.bat` 的編碼與執行設定。
+  - **更新故障排除指南**：於 `doc/troubleshooting.md` 新增關於 `cmd /k` 陷阱與下架影片日誌過濾之說明文件。
 - **修復 `test_download_api.bat` 與 `run_pipeline_api.py` 執行問題**：
   - **工作目錄切換與防閃退**：在 `my_priv_script/test_download_api.bat` (及 `test_download.bat`) 開頭加入 `cd /d "%~dp0\.."` 確保執行時位於專案根目錄，解決音檔被下載到子目錄與找不到根目錄 `cookies.txt` 的問題；結尾加入 `pause` 避免雙擊時視窗瞬間關閉。
   - **即時無緩衝輸出**：批次檔執行 Python 加入 `-u` 參數，並在 `scripts/transcribe_api.py` 配置 `line_buffering=True` 以及為所有 `print` 加入 `flush=True`，解決 ASR 轉譯期間終端機看似當機、毫無輸出的問題。
