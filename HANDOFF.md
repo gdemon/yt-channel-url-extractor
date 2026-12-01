@@ -3,12 +3,17 @@
 
 ## 📌 1. 當前開發進度 (Current Status)
 - **目前專注的任務**：修復 YouTube 啟用 SABR-only 串流實驗後，因腳本強制指定 `player_client: ['android', 'web']` 導致 `Requested format is not available` 下載失敗的問題。
-- **系統狀態**：全部主要指令、ASR API 與本地 GPU 轉譯管線均運作正常；已移除各管線腳本中過時的 `player_client` 限制，交由 `yt-dlp` 自動選用可用 client（如 `visionos`）取得 `251` 音訊格式。
+- **系統狀態**：跨平台（Windows 與 Linux）執行環境齊全，全部主要指令、ASR API 與本地 GPU 轉譯管線均運作正常；已移除各管線腳本中過時的 `player_client` 限制，交由 `yt-dlp` 自動選用可用 client（如 `visionos`）取得 `251` 音訊格式。
 
 ## ✅ 2. 上次 Session 完成的事項 (Completed in Last Session)
 - **修復 `Requested format is not available` 下載錯誤**：
   - **移除硬編碼的 `player_client` 限制**：從 `run_pipeline_api.py`、`run_pipeline.py`、`run_pipeline_url.py` 與 `main.py` 移除 `'extractor_args': {'youtube': {'player_client': ['android', 'web']}}`，避免因 YouTube 對 Android client 啟用 SABR-only 串流實驗而僅回傳 storyboard 圖片。
   - **更新故障排除指南**：更新 `doc/troubleshooting.md` 中關於 Player Client 的說明。
+- **完成 Linux 版本每日任務執行腳本 (`scripts/ast.sh`) 與跨平台同步**：
+  - **實作與優化 `scripts/ast.sh`**：對齊 `scripts/ast.bat` 行為，導出 `OUTPUT_DIR="/home/edgar/Documents/daily_tasks"`，導入 `readlink -f` 支援軟連結解析、自動偵測啟用 `venv`/`.venv`，支援呼叫 `my_priv_script/test_download_api.sh`（無私有腳本時自動 fallback 執行 `run_pipeline_api.py`），並同步建立 `my_priv_script/test_download_api.sh` 與 `my_priv_script/test_download.sh`。
+  - **補齊 Linux 運行環境與端到端實測**：安裝 `yt-dlp`、`requests`、`pydub`、`SpeechRecognition` 與系統工具 `ffmpeg`，並實測成功輸出 `.mp4` 與 `.txt` 至 `/home/edgar/Documents/daily_tasks`。
+  - **補齊 Linux 測試腳本**：於 `scripts/test/test_output_dir.py` 新增 Linux 輸出目錄測試，並新增 `scripts/test/test_output_dir.sh` 與 `scripts/test/test_ast.sh`。
+  - **全面同步更新技術文件**：更新 `doc/troubleshooting.md`、`README.md`、`PROJECT_CONTEXT.md` 與 `HANDOFF.md`。
 - **修復 `scripts/ast.bat` 與外部呼叫執行失敗問題**：
   - **解除 `cmd /k` 永久掛起問題**：移除 `ast.bat` 中的 `cmd /k` 與絕對路徑相依，改以專案相對路徑切換至專案根目錄並直接呼叫管線腳本，解決自動化與終端機執行卡死問題。
   - **過濾失效影片偽報錯**：在 `main.py` 的 `YTDLPQuietLogger` 中加入 `"Video unavailable"` 過濾條件，避免播放清單含有下架影片時輸出醒目的 `ERROR` 偽錯誤訊息。

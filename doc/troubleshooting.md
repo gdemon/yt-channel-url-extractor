@@ -37,7 +37,7 @@ YouTube 經常升級影音串流簽名（Cipher / Player JS / SABR Token 驗證�
 - **Context 隔離**：將檔名預檢 (`download=False`) 與實際下載 (`download=True`) 拆為獨立的 `yt_dlp.YoutubeDL` 上下文，防止過期的串流 URL Token 重複使用導致的 403 錯誤。
 
 #### 4. 搭配 Cookie 驗證
-若升級後仍遇到存取限制，請參考 [cookies_guide.md](file:///d:/project_git/yt-channel-url-extractor/doc/cookies_guide.md) 放置 `cookies.txt` 或加入 `--cookies-from-browser` 參數。
+若升級後仍遇到存取限制，請參考 [cookies_guide.md](cookies_guide.md) 放置 `cookies.txt` 或加入 `--cookies-from-browser` 參數。
 
 ---
 
@@ -59,11 +59,22 @@ YouTube 經常升級影音串流簽名（Cipher / Player JS / SABR Token 驗證�
 - **原因**：舊版邏輯若發現目標音訊已存在，會直接終止管線，導致若上次轉譯中斷時永遠無法自動補轉。
 - **解決方式**：`run_pipeline_api.py` 已優化為：若音檔已存在但逐字稿 (`.txt`) 尚未生成，會自動跳過下載步驟，直接以現有音檔進行 ASR 轉譯；只有當音檔與逐字稿皆存在時才會完全跳過。
 
-### 4. 產生的音訊與逐字稿未儲存在外部批次檔指定目錄 (Output Directory Configuration)
-- **原因**：外部批次檔（例如 `ast.bat`）中切換了工作目錄（例如 `cd /d C:\Users\...\ast`），但呼叫的子批次檔（例如 `test_download_api.bat`）內部會執行 `cd /d "%~dp0\.."` 將工作目錄切回專案根目錄，導致檔案被預設下載至專案根目錄。
+### 4. 產生的音訊與逐字稿未儲存在外部腳本指定目錄 (Output Directory Configuration)
+- **原因**：外部腳本（例如 Windows 下的 `ast.bat` 或 Linux 下的 `ast.sh`）中切換了工作目錄（例如 Windows 下 `cd /d C:\Users\...\ast` 或 Linux 下 `cd /home/edgar/Documents/daily_tasks`），但若呼叫的子腳本（如 `test_download_api.bat`）內部強制切換至專案根目錄，可能導致未帶參數時檔案被預設下載至專案根目錄。
 - **解決方式**：
   - 各管線腳本（`run_pipeline_api.py`、`run_pipeline.py`、`run_pipeline_url.py`、`main.py`）均已支援 `-o / --output-dir` 參數，並會自動優先讀取環境變數 `OUTPUT_DIR`。
-  - 在外層批次檔中加入 `set "OUTPUT_DIR=C:\目標目錄"`，即可讓下載音檔及 `.txt` 逐字稿自動統一儲存至該指定目錄。
+  - **Windows**：在外層批次檔中加入 `set "OUTPUT_DIR=C:\目標目錄"`，即可讓下載音檔及 `.txt` 逐字稿自動統一儲存至該指定目錄。
+  - **Linux**：在外層 Shell 腳本（例如 `scripts/ast.sh`）中加入 `export OUTPUT_DIR="/home/edgar/Documents/daily_tasks"`，管線執行時即會自動將音檔與逐字稿儲存至 `/home/edgar/Documents/daily_tasks`。
+
+### 5. Linux 環境下缺少 ffmpeg 系統工具導致音訊切片/轉譯失敗 (Missing ffmpeg on Linux)
+- **原因**：音訊處理函式庫 `pydub` 與語音切片流程依賴系統層級的 `ffmpeg` 工具。若 Linux PATH 中未安裝 `ffmpeg`，會拋出 `Couldn't find ffmpeg or avconv` 及 `Error: 'ffmpeg' was not found on your system PATH`。
+- **解決方式**：
+  在 Linux 終端機執行套件管理工具安裝：
+  ```bash
+  sudo apt-get update && sudo apt-get install -y ffmpeg
+  ```
+
+
 
 ### 5. 批次檔使用 `cmd /k` 或絕對路徑呼叫導致卡死或失敗
 - **原因**：批次檔內部若使用 `cmd /k <路徑>` 呼叫子批次檔，會開啟一個子終端機且永遠不會自動退出，造成自動化執行或排程卡死；同時寫死絕對路徑與呼叫已 Git 忽略的私有路徑會導致其他機器執行時回報路徑不存在。

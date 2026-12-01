@@ -9,7 +9,7 @@
 - **主要語言**：Python 3.x
 - **核心套件**：
   - 影片 Metadata 解析：`yt-dlp`
-- **運行環境**：Windows 本地端執行（提供 `extract.bat` 作為入口腳本），依賴 Python 的虛擬環境 (`venv`)。
+- **運行環境**：Windows / Linux 本地端執行（Windows 提供 `extract.bat`、`scripts/ast.bat` 作為入口腳本；Linux 提供 `scripts/ast.sh` 作為入口腳本），依賴 Python 的虛擬環境 (`venv`)。
 
 ## 📂 3. 核心目錄結構 (Directory Structure)
 - `main.py`：核心業務邏輯，包含抓取播放清單、過濾候選影片，以及檢查上傳日期的程式碼。
@@ -18,6 +18,7 @@
 - `run_pipeline_api.py`：與 `run_pipeline.py` 類似，但改採 `scripts/transcribe_api.py`（Google Speech Recognition API）進行音檔轉譯，不需本機 GPU 與下載 Whisper 模型。
 - `run_pipeline_url.py`：直接傳入單一 YouTube 影片網址，略過頻道檢查每日影片環節，直接下載並轉譯的腳本。
 - `extract.bat`：Windows 下的快速啟動批次檔，會自動 source 虛擬環境並執行帶有目標 URL 的 Python 腳本。
+- `scripts/ast.bat` / `scripts/ast.sh`：每日任務排程入口腳本，設定自訂 `OUTPUT_DIR`（如 Windows `ast` 目錄或 Linux `/home/edgar/Documents/daily_tasks`）並執行管線。
 - `requirements.txt`：專案套件依賴清單。
 - `/venv/`：由使用者自行建置的 Python 虛擬環境目錄。
 

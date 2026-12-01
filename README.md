@@ -21,23 +21,31 @@ If you have a local machine capable of running LLMs (e.g. your own GPU running *
 ## Prerequisites
 - Python 3.x
 - Virtual Environment (`venv`)
-- NVIDIA GPU with CUDA support (Recommended for faster transcription)
+- FFmpeg installed and available on system `PATH` (required for audio slicing and format processing)
+- NVIDIA GPU with CUDA support (Recommended for faster local Whisper transcription)
 
 ## Installation
 
-Create the virtual environment and install the required packages (e.g., `yt-dlp`):
+Create the virtual environment and install the required packages:
 
 ```bash
 # 1. Create a virtual environment
-python -m venv venv
+python3 -m venv venv
 
-# 2. Activate the virtual environment (Windows)
+# 2. Activate the virtual environment
+# On Linux / macOS:
+source venv/bin/activate
+# On Windows PowerShell:
 .\venv\Scripts\Activate.ps1
-# Or for Command Prompt:
-# venv\Scripts\activate.bat
+# On Windows Command Prompt:
+venv\Scripts\activate.bat
 
 # 3. Install requirements
 pip install -r requirements.txt
+
+# 4. Install FFmpeg (if not already installed)
+# On Ubuntu / Debian:
+sudo apt-get install ffmpeg
 ```
 
 ## Usage
@@ -66,17 +74,31 @@ python main.py "https://www.youtube.com/@YouTube" -d -o "C:\path\to\output"
 *(Note: You can also set the `OUTPUT_DIR` environment variable, which all pipeline scripts will automatically honor).*
 
 > [!TIP]
-> **Bypassing Bot Verification**: If you encounter the error `Sign in to confirm you’re not a bot`, you can export your cookies in Netscape format and save them as `cookies.txt` in the project root directory. The script will automatically load it. For full details on cookie extraction and other browser options, see [cookies_guide.md](file:///D:/project_git/yt-channel-url-extractor/doc/cookies_guide.md).
+> **Bypassing Bot Verification**: If you encounter the error `Sign in to confirm you’re not a bot`, you can export your cookies in Netscape format and save them as `cookies.txt` in the project root directory. The script will automatically load it. For full details on cookie extraction and other browser options, see [cookies_guide.md](doc/cookies_guide.md).
 
-### Method 2: Using the Windows Batch File (`extract.bat`)
-For quick execution without opening a terminal every time:
+### Method 2: Using Quick Startup Batch / Shell Scripts
+
+#### 1. Windows Batch File (`extract.bat`)
+For quick execution on Windows without opening a terminal every time:
 1. Open `extract.bat` with any text editor (like Notepad).
 2. Modify the `CHANNEL_URL` variable to your desired YouTube URL:
    ```bat
    set CHANNEL_URL=https://www.youtube.com/playlist?list=PLVu0pIxQ7F-yvxR_dCP...
    ```
-3. Save the file.
-4. Simply double-click `extract.bat` in Windows File Explorer to run it. The window will pause at the end so you can view the output nicely. (Alternatively, run `extract.bat -d` from a terminal to download the audio automatically).
+3. Double-click `extract.bat` in Windows File Explorer to run it. (Alternatively, run `extract.bat -d` from a terminal to download the audio automatically).
+
+#### 2. Daily Tasks Automation Scripts (`scripts/ast.sh` & `scripts/ast.bat`)
+To run the automated download and ASR pipeline and save the resulting audio and transcript files into a dedicated daily tasks directory:
+- **On Linux**:
+  ```bash
+  ./scripts/ast.sh
+  ```
+  *(Exports `OUTPUT_DIR="/home/edgar/Documents/daily_tasks"` by default, automatically manages venv activation, and saves results directly to the daily tasks folder).*
+- **On Windows**:
+  ```bat
+  scripts\ast.bat
+  ```
+  *(Exports `OUTPUT_DIR="C:\Users\gdemon\daily-work\ast"` by default).*
 
 ### Method 3: Full Automation Pipeline (Download & Transcribe)
 If you want to fully automate the process of finding the newest video, downloading its audio, and transcribing it to text using local GPU acceleration, use `run_pipeline.py`:
